@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NOVA TUBE</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1018;--panel:#191d2a;--line:#30364a;--text:#f4f5fb;--muted:#a9afc2;--accent:#9a78ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px system-ui,Arial,sans-serif}
+header{position:sticky;top:0;background:#111522f2;backdrop-filter:blur(12px);padding:14px 16px;border-bottom:1px solid var(--line);z-index:2}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.brand{font-size:21px;font-weight:900;letter-spacing:.5px}.brand span{color:var(--accent)}
+button,input{font:inherit}button{border:0;border-radius:12px;padding:10px 14px;background:var(--accent);color:white;font-weight:700;cursor:pointer}
+.secondary{background:var(--panel);border:1px solid var(--line);color:var(--text)}
+.search{width:100%;margin-top:12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;color:var(--text)}
+main{max-width:980px;margin:auto;padding:16px}.filters{display:flex;gap:8px;overflow:auto;padding:3px 0 15px}.filters button{white-space:nowrap}.filters .selected{background:#6043b7}
+h2{font-size:18px;margin:10px 0 14px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.thumb{height:145px;display:grid;place-items:center;background:linear-gradient(135deg,#182c63,#673f9a);font-size:48px}
+.info{padding:12px}.info strong{display:block}.muted{color:var(--muted);font-size:13px;margin-top:5px}
+.player{display:none;margin:0 0 20px;padding:14px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.player video{width:100%;max-height:420px;background:#000;border-radius:10px}.player h2{margin-bottom:5px}
+.panel{display:none;margin:20px 0;padding:16px;background:var(--panel);border:1px solid var(--line);border-radius:16px}
+.panel input{display:block;width:100%;margin:10px 0;padding:12px;border-radius:10px;border:1px solid var(--line);background:#10131d;color:white}
+.note{font-size:13px;color:var(--muted);line-height:1.5}.empty{display:none;color:var(--muted);padding:24px;text-align:center}
+footer{text-align:center;padding:30px;color:var(--muted);font-size:12px}
+</style>
+</head>
+<body>
+<header><div class="top"><div class="brand">▶ NOVA <span>TUBE</span></div><button id="openUpload">＋ Carica</button></div><input id="search" class="search" placeholder="Cerca video..."></header>
+<main>
+<nav class="filters" id="filters">
+<button class="selected secondary" data-cat="Tutti">Tutti</button>
+<button class="secondary" data-cat="Gaming">Gaming</button>
+<button class="secondary" data-cat="Musica">Musica</button>
+<button class="secondary" data-cat="Tecnologia">Tecnologia</button>
+<button class="secondary" data-cat="Divertimento">Divertimento</button>
+</nav>
+<section class="player" id="player"><video id="videoPlayer" controls playsinline></video><h2 id="playingTitle"></h2><p class="muted" id="playingDesc"></p><button class="secondary" id="closePlayer">Chiudi video</button></section>
+<h2>Video consigliati</h2><section class="grid" id="videos"></section><div class="empty" id="empty">Nessun video trovato.</div>
+<section class="panel" id="uploadPanel"><h2>Aggiungi un video dal telefono</h2>
+<input id="title" placeholder="Titolo del video">
+<input id="category" placeholder="Categoria (es. Gaming)">
+<input id="file" type="file" accept="video/*" multiple>
+<p class="note">Puoi selezionare più video insieme. Restano disponibili finché la pagina rimane aperta; non vengono pubblicati su Internet.</p>
+<button id="publish">Aggiungi alla pagina</button> <button class="secondary" id="cancel">Annulla</button>
+<p class="note" id="status" aria-live="polite"></p></section>
+</main><footer>NOVA TUBE · Demo personale · Versione 1</footer>
+<script>
+const samples=[
+ {title:"Benvenuto su NOVA TUBE",cat:"Tecnologia",emoji:"🚀",desc:"Il primo video della tua piattaforma."},
+ {title:"Avventura nel mondo gaming",cat:"Gaming",emoji:"🎮",desc:"Un video di esempio."},
+ {title:"Musica e relax",cat:"Musica",emoji:"🎧",desc:"Un video di esempio."},
+ {title:"Il futuro dell'intelligenza artificiale",cat:"Tecnologia",emoji:"🤖",desc:"Un video di esempio."},
+ {title:"Momenti divertenti",cat:"Divertimento",emoji:"😂",desc:"Un video di esempio."}
+];
+let items=[...samples],category="Tutti",urls=[];
+const $=id=>document.getElementById(id);
+function render(){
+ const q=$("search").value.trim().toLowerCase();
+ const found=items.map((v,i)=>({...v,i})).filter(v=>(category==="Tutti"||v.cat.toLowerCase()===category.toLowerCase())&&v.title.toLowerCase().includes(q));
+ $("videos").innerHTML="";
+ found.forEach(v=>{const card=document.createElement("article");card.className="card";
+ const thumb=document.createElement("div");thumb.className="thumb";thumb.textContent=v.emoji||"🎬";
+ const info=document.createElement("div");info.className="info";
+ const title=document.createElement("strong");title.textContent=v.title;
+ const meta=document.createElement("div");meta.className="muted";meta.textContent=v.cat+" · NOVA creator";
+ const play=document.createElement("button");play.className="secondary";play.textContent="▶ Guarda";play.style.marginTop="10px";play.onclick=()=>playVideo(v.i);
+ info.append(title,meta,play);card.append(thumb,info);$("videos").append(card);
+ });
+ $("empty").style.display=found.length?"none":"block";
+}
+function playVideo(i){const v=items[i];$("player").style.display="block";$("playingTitle").textContent=v.title;$("playingDesc").textContent=v.desc||"Video aggiunto alla demo.";
+ const player=$("videoPlayer");player.pause();player.removeAttribute("src");
+ if(v.url){player.src=v.url;player.style.display="block";player.load();}else{player.style.display="none";}
+ $("player").scrollIntoView({behavior:"smooth",block:"start"});
+}
+$("search").addEventListener("input",render);
+$("filters").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;category=b.dataset.cat;document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("selected",x===b));render();});
+$("openUpload").onclick=()=>{$("uploadPanel").style.display="block";$("uploadPanel").scrollIntoView({behavior:"smooth"});};
+$("cancel").onclick=()=>{$("uploadPanel").style.display="none";};
+$("closePlayer").onclick=()=>{$("videoPlayer").pause();$("player").style.display="none";};
+$("publish").onclick=()=>{
+ const baseTitle=$("title").value.trim(),files=Array.from($("file").files),cat=$("category").value.trim()||"Divertimento";
+ if(!baseTitle||files.length===0){$("status").textContent="Inserisci un titolo e scegli almeno un video.";return;}
+ const valid=files.filter(f=>f.type.startsWith("video/")&&f.size<=100*1024*1024);
+ if(valid.length===0){$("status").textContent="Scegli video validi sotto i 100 MB ciascuno.";return;}
+ valid.forEach((file,index)=>{const url=URL.createObjectURL(file);urls.push(url);items.unshift({title:valid.length>1?`${baseTitle} ${index+1}`:baseTitle,cat,emoji:"🎬",desc:"Video caricato dal tuo dispositivo.",url});});
+ $("title").value="";$("category").value="";$("file").value="";
+ $("status").textContent=valid.length+" video aggiunti! Puoi caricarne altri quando vuoi.";
+ category="Tutti";document.querySelectorAll("[data-cat]").forEach(x=>x.classList.toggle("selected",x.dataset.cat==="Tutti"));render();
+ if(valid.length===1)playVideo(0);
+};
+render();
+</script>
+</body></html>
